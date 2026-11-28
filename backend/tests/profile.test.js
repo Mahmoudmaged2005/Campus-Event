@@ -60,8 +60,8 @@ async function signUp(name, role) {
   return response;
 }
 
-async function logIn(email, password, role) {
-  const response = await callApi('POST', '/api/auth/login', { email: email, password: password, role: role });
+async function logIn(email, password) {
+  const response = await callApi('POST', '/api/auth/login', { email: email, password: password });
   return response;
 }
 
@@ -81,18 +81,22 @@ test('sign-up can create an organizer', async function () {
   assert.equal(response.data.user.role, 'ORGANIZER');
 });
 
-test('login with the wrong role gives 401, with the right role it works', async function () {
+test('login gives back the role saved on the account', async function () {
   await signUp('role-student', 'STUDENT');
-  const wrongRole = await logIn(emailFor('role-student'), PASSWORD, 'ORGANIZER');
-  assert.equal(wrongRole.status, 401);
-  assert.equal(wrongRole.data.error, 'This account is not an organizer account');
-  const rightRole = await logIn(emailFor('role-student'), PASSWORD, 'STUDENT');
-  assert.equal(rightRole.status, 200);
-  assert.equal(rightRole.data.user.role, 'STUDENT');
+  const response = await logIn(emailFor('role-student'), PASSWORD);
+  assert.equal(response.status, 200);
+  assert.equal(response.data.user.role, 'STUDENT');
 });
 
-test('a wrong password still says wrong email or password, even with a role', async function () {
-  const response = await logIn(emailFor('role-student'), 'wrong-password', 'ADMIN');
+test('sending a role with the login cannot change the role', async function () {
+  const body = { email: emailFor('role-student'), password: PASSWORD, role: 'ADMIN' };
+  const response = await callApi('POST', '/api/auth/login', body);
+  assert.equal(response.status, 200);
+  assert.equal(response.data.user.role, 'STUDENT');
+});
+
+test('a wrong password says wrong email or password', async function () {
+  const response = await logIn(emailFor('role-student'), 'wrong-password');
   assert.equal(response.status, 401);
   assert.equal(response.data.error, 'Wrong email or password');
 });

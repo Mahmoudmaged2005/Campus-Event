@@ -30,7 +30,6 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({
   email: emailField,
   password: z.string().min(1, 'Password is required').max(128),
-  role: z.enum(['STUDENT', 'ORGANIZER', 'ADMIN'], 'Role must be STUDENT, ORGANIZER or ADMIN').optional(),
 });
 
 export const verifyEmailSchema = z.object({

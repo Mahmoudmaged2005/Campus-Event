@@ -3,21 +3,13 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import AuthHero from '../components/AuthHero.jsx';
 import Message from '../components/Message.jsx';
-import RoleChoice from '../components/RoleChoice.jsx';
 
 const TRIES_BEFORE_HELP = 3;
-
-const ROLES = [
-  { value: 'STUDENT', label: 'Student' },
-  { value: 'ORGANIZER', label: 'Organizer' },
-  { value: 'ADMIN', label: 'Admin' },
-];
 
 export default function Login() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [role, setRole] = useState('STUDENT');
   const [failedTries, setFailedTries] = useState(0);
   const successText = location.state && location.state.message ? location.state.message : '';
   const [email, setEmail] = useState('');
@@ -34,7 +26,7 @@ export default function Login() {
     setErrorText('');
     setSending(true);
     try {
-      await login(email, password, role);
+      await login(email, password);
       navigate('/');
     } catch (error) {
       if (error.data && error.data.needsVerification) {
@@ -55,16 +47,10 @@ export default function Login() {
       <section className="auth-page">
         <div className="card">
           <h1>Log in</h1>
-          <p className="page-intro">Choose how you use Campus Events.</p>
+          <p className="page-intro">Welcome back to Campus Events.</p>
           <Message type="success" text={errorText ? '' : successText} />
           <Message type="error" text={errorText} />
-          {failedTries >= TRIES_BEFORE_HELP ? (
-            <p className="forgot-hint">
-              Having trouble? <Link to="/forgot-password" state={{ email: email }}>Forgot your password?</Link>
-            </p>
-          ) : null}
           <form onSubmit={handleSubmit} className="form">
-            <RoleChoice roles={ROLES} value={role} onChange={setRole} />
             <label>
               Email
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
@@ -73,6 +59,9 @@ export default function Login() {
               Password
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
             </label>
+            {failedTries >= TRIES_BEFORE_HELP ? (
+              <Link className="forgot-link" to="/forgot-password" state={{ email: email }}>Forgot your password?</Link>
+            ) : null}
             <button type="submit" disabled={sending}>{sending ? 'Logging in...' : 'Log in'}</button>
           </form>
         </div>

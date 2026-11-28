@@ -3,10 +3,25 @@ import { Link, useLocation } from 'react-router-dom';
 import { apiRequest } from '../../api/api.js';
 import EventCard from '../../components/EventCard.jsx';
 import Message from '../../components/Message.jsx';
+import Pager from '../../components/Pager.jsx';
 import { replaceById, removeById } from '../../utils/lists.js';
 import CapacityLine from './CapacityLine.jsx';
 
 const MAX_POSTER_BYTES = 2 * 1024 * 1024;
+const EVENTS_PER_PAGE = 5;
+
+function countPages(events) {
+  const pages = Math.ceil(events.length / EVENTS_PER_PAGE);
+  if (pages < 1) {
+    return 1;
+  }
+  return pages;
+}
+
+function eventsOnPage(events, page) {
+  const start = (page - 1) * EVENTS_PER_PAGE;
+  return events.slice(start, start + EVENTS_PER_PAGE);
+}
 
 function canEdit(event) {
   return event.status === 'PENDING' || event.status === 'REJECTED';
@@ -40,7 +55,10 @@ export default function MyEvents() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [page, setPage] = useState(1);
   const [message, setMessage] = useState({ type: 'success', text: location.state ? location.state.message : '' });
+  const totalPages = countPages(events);
+  const shownPage = Math.min(page, totalPages);
 
   useEffect(function () {
     async function loadEvents() {
@@ -71,6 +89,11 @@ export default function MyEvents() {
     setEvents(function (current) {
       return replaceById(current, changedEvent);
     });
+  }
+
+  function goToPage(newPage) {
+    setPage(newPage);
+    window.scrollTo(0, 0);
   }
 
   function handlePosterChosen(event, inputEvent) {
@@ -139,7 +162,7 @@ export default function MyEvents() {
         <p className="empty">You have no events yet. Click "New event" to create your first one.</p>
       ) : null}
       <div className="event-list">
-        {events.map(function (event) {
+        {eventsOnPage(events, shownPage).map(function (event) {
           const busy = busyId === event.id;
           return (
             <EventCard key={event.id} event={event}>
@@ -175,6 +198,7 @@ export default function MyEvents() {
           );
         })}
       </div>
+      <Pager page={shownPage} totalPages={totalPages} onChange={goToPage} />
     </section>
   );
 }

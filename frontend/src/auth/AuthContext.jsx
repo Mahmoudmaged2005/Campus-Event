@@ -24,8 +24,8 @@ export function AuthProvider({ children }) {
     loadCurrentUser();
   }, []);
 
-  async function login(email, password, role) {
-    const data = await apiRequest('/auth/login', { method: 'POST', body: { email: email, password: password, role: role } });
+  async function login(email, password) {
+    const data = await apiRequest('/auth/login', { method: 'POST', body: { email: email, password: password } });
     saveToken(data.token);
     setUser(data.user);
     return data.user;

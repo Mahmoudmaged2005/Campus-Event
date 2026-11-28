@@ -181,21 +181,11 @@ export async function logIn(input) {
   if (!passwordIsCorrect) {
     throw new AppError(401, 'Wrong email or password');
   }
-  if (input.role && input.role !== user.role) {
-    throw new AppError(401, 'This account is not ' + roleWithArticle(input.role) + ' account');
-  }
   if (!user.emailVerified) {
     throw new AppError(403, 'Please verify your email first', { needsVerification: true, email: user.email });
   }
   const token = await createSession(user.id);
   return { token: token, user: toPublicUser(user) };
-}
-
-function roleWithArticle(role) {
-  if (role === 'ADMIN' || role === 'ORGANIZER') {
-    return 'an ' + role.toLowerCase();
-  }
-  return 'a ' + role.toLowerCase();
 }
 
 async function checkCurrentPassword(user, changes) {

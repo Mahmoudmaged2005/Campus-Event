@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { apiRequest } from '../../api/api.js';
 import Message from '../../components/Message.jsx';
 import Alternatives from './Alternatives.jsx';
@@ -90,7 +90,6 @@ export default function RescheduleEvent() {
     <section className="card form-page">
       <div className="page-title-row">
         <h1>Reschedule event</h1>
-        <Link to="/organizer">Back to my events</Link>
       </div>
       <Message type={message.type} text={message.text} />
       {event ? (

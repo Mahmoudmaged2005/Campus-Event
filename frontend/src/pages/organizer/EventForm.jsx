@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { apiRequest } from '../../api/api.js';
 import Message from '../../components/Message.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
@@ -195,7 +195,6 @@ export default function EventForm() {
           <h1>{editing ? 'Edit event' : 'New event'}</h1>
           {status ? <StatusBadge status={status} /> : null}
         </div>
-        <Link to="/organizer">Back to my events</Link>
       </div>
       <Message type={message.type} text={message.text} />
 
