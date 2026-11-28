@@ -3,25 +3,9 @@ set -e
 
 REGION="${AWS_DEFAULT_REGION:-eu-central-1}"
 ACCOUNT="000000000000"
-MAX_TRIES=3
-
-queue_url() {
-  aws sqs get-queue-url --queue-name "$1" --query QueueUrl --output text
-}
 
 queue_arn() {
   echo "arn:aws:sqs:$REGION:$ACCOUNT:$1"
-}
-
-add_failed_messages_queue() {
-  QUEUE_NAME="$1"
-  FAILED_QUEUE_NAME="$QUEUE_NAME-failed"
-  echo "Creating $FAILED_QUEUE_NAME for messages that fail $MAX_TRIES times"
-  aws sqs create-queue --queue-name "$FAILED_QUEUE_NAME" >/dev/null
-  FAILED_QUEUE_ARN=$(queue_arn "$FAILED_QUEUE_NAME")
-  REDRIVE_POLICY="{\\\"deadLetterTargetArn\\\":\\\"$FAILED_QUEUE_ARN\\\",\\\"maxReceiveCount\\\":\\\"$MAX_TRIES\\\"}"
-  aws sqs set-queue-attributes --queue-url "$(queue_url "$QUEUE_NAME")" \
-    --attributes "{\"RedrivePolicy\":\"$REDRIVE_POLICY\",\"VisibilityTimeout\":\"60\"}"
 }
 
 connect_queue_to_function() {
@@ -38,9 +22,6 @@ connect_queue_to_function() {
   aws lambda create-event-source-mapping --function-name "$FUNCTION_NAME" \
     --event-source-arn "$QUEUE_ARN" --batch-size 10 >/dev/null
 }
-
-add_failed_messages_queue student-queue
-add_failed_messages_queue notifications-queue
 
 connect_queue_to_function student-queue campus-student-queue
 connect_queue_to_function notifications-queue campus-notifications-queue

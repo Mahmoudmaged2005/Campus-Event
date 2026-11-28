@@ -101,8 +101,8 @@ The letters follow STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nf
 
 | # | Threat | Type | How the code stops it | Where |
 |---|---|---|---|---|
-| C1 | A message is lost when a Lambda fails | D | SQS keeps it; after 3 failed tries it moves to a `-failed` queue | `infra/triggers-setup.sh` |
-| C2 | Failures go unnoticed | R/D | CloudWatch alarms on errors of all 10 Lambdas and on messages in the failed queues, sent to `campus-alerts` | `infra/monitoring-setup.sh` |
+| C1 | A message is lost when a Lambda fails | D | SQS keeps the message and gives it to the Lambda again until it works | `infra/triggers-setup.sh` |
+| C2 | Failures go unnoticed | R/D | CloudWatch alarms on errors of the admin, student and notifications Lambdas, sent to `campus-alerts` | `infra/monitoring-setup.sh` |
 | C3 | Lambdas can do too much if one is broken into | E | IAM role only allows: logs, publish to `campus-events`, read/delete from the two queues, put/delete in `events/*` of the bucket | `infra/iam-setup.sh` |
 | C4 | A forged message makes a Lambda act on wrong data | T | Messages only carry ids; the listener re-reads the event and checks its status (for example only notifies "approved" if it really is APPROVED) | `notifications/eventReview.service.js`, `student/eventChanges.service.js` |
 | C5 | Public bucket exposes everything | I | Only `events/*` is public-read (posters); nothing else in the bucket is public | `infra/s3-setup.sh` |
@@ -132,4 +132,4 @@ These are known and accepted for a university project, with what would fix them.
 
 - `cd backend && npm test`: 84 tests, including 401, 403, 409, 400, 413 and 429 cases, fake images, and password and token hashing.
 - `MSYS_NO_PATHCONV=1 aws logs tail /aws/lambda/campus-events --since 1h`: request lines without secrets.
-- `aws cloudwatch describe-alarms --alarm-name-prefix campus-`: the 12 alarms.
+- `aws cloudwatch describe-alarms --alarm-name-prefix campus-`: the 8 alarms.
