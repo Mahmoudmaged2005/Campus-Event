@@ -304,6 +304,42 @@ button:disabled {
   display: none;
 }
 
+.poster-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.poster-field-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.poster-field-preview {
+  width: 220px;
+  max-width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--grey-soft);
+}
+
+.poster-field-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+
+.form .poster-field-actions .file-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .form,
 .form fieldset {
   display: flex;
@@ -1119,6 +1155,11 @@ label.role-option,
 input,
 textarea {
   cursor: text;
+}
+
+textarea {
+  resize: none;
+  overflow-y: auto;
 }
 
 input,
