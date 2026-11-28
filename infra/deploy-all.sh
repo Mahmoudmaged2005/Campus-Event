@@ -36,5 +36,7 @@ echo "== CloudWatch alarms"
 bash infra/monitoring-setup.sh
 echo "== Website address"
 bash infra/frontend-setup.sh
+echo "== Website in S3"
+bash infra/website-setup.sh
 
 echo "== Everything is deployed on Floci"
