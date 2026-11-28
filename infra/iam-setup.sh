@@ -82,7 +82,6 @@ create_role_for_function() {
 }
 
 create_role_for_function campus-auth "$READ_EMAIL_SECRET"
-create_role_for_function campus-authorizer ""
 create_role_for_function campus-events "$SEND_MESSAGES, $SAVE_POSTERS"
 create_role_for_function campus-admin "$SEND_MESSAGES"
 create_role_for_function campus-admin-lifecycle ""

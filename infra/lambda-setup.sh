@@ -55,7 +55,6 @@ create_or_update_function() {
 }
 
 create_or_update_function campus-auth auth index.handler
-create_or_update_function campus-authorizer auth index.authorizerHandler
 create_or_update_function campus-events events index.handler
 create_or_update_function campus-admin admin index.handler
 create_or_update_function campus-admin-lifecycle admin index.lifecycleHandler
