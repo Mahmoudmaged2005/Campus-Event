@@ -27,6 +27,10 @@ function canEdit(event) {
   return event.status === 'PENDING' || event.status === 'REJECTED';
 }
 
+function canChangePoster(event) {
+  return canEdit(event) || event.status === 'APPROVED';
+}
+
 function canDeleteOrCancel(event) {
   return canEdit(event) || event.status === 'APPROVED';
 }
@@ -171,8 +175,10 @@ export default function MyEvents() {
                 <Link className="button-secondary button-small" to={'/organizer/events/' + event.id + '/reschedule'}>Reschedule</Link>
               ) : null}
               {canEdit(event) ? (
+                <Link className="button-secondary button-small" to={'/organizer/events/' + event.id + '/edit'}>Edit</Link>
+              ) : null}
+              {canChangePoster(event) ? (
                 <>
-                  <Link className="button-secondary button-small" to={'/organizer/events/' + event.id + '/edit'}>Edit</Link>
                   <label className="button-secondary button-small file-button">
                     {event.imageUrl ? 'Change poster' : 'Add poster'}
                     <input

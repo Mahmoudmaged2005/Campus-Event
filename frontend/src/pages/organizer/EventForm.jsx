@@ -9,6 +9,15 @@ import { inputToIso, isoToInput, showCairoDateTime } from '../../utils/cairoDate
 
 const EMPTY_FORM = { title: '', description: '', location: '', startsAt: '', endsAt: '', capacity: '', categoryId: '' };
 const DEFAULT_REPEAT = { enabled: false, frequency: 'WEEKLY', interval: '1', count: '4', onClash: 'reject' };
+const MAX_POSTER_BYTES = 2 * 1024 * 1024;
+const POSTER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+async function uploadPoster(eventId, file) {
+  const formData = new FormData();
+  formData.append('image', file);
+  const data = await apiRequest('/events/' + eventId + '/image', { method: 'POST', formData: formData });
+  return data.event;
+}
 
 function eventToForm(event) {
   return {
@@ -55,6 +64,17 @@ export default function EventForm() {
   const [locked, setLocked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState('');
+  const [poster, setPoster] = useState(null);
+  const [posterPreview, setPosterPreview] = useState('');
+  const [currentPoster, setCurrentPoster] = useState('');
+
+  useEffect(function () {
+    return function () {
+      if (posterPreview) {
+        URL.revokeObjectURL(posterPreview);
+      }
+    };
+  }, [posterPreview]);
 
   useEffect(function () {
     async function loadPage() {
@@ -65,6 +85,7 @@ export default function EventForm() {
           const eventData = await apiRequest('/events/' + id);
           setForm(eventToForm(eventData.event));
           setStatus(eventData.event.status);
+          setCurrentPoster(eventData.event.imageUrl || '');
           if (eventData.event.status !== 'PENDING' && eventData.event.status !== 'REJECTED') {
             setLocked(true);
             setMessage({ type: 'info', text: 'This event is ' + eventData.event.status.toLowerCase() + ' and cannot be edited.' });
@@ -123,11 +144,54 @@ export default function EventForm() {
     }
   }
 
+  function handlePosterChosen(inputEvent) {
+    const file = inputEvent.target.files[0];
+    inputEvent.target.value = '';
+    if (!file) {
+      return;
+    }
+    if (!POSTER_TYPES.includes(file.type)) {
+      setMessage({ type: 'error', text: 'The poster must be a JPEG, PNG or WebP image' });
+      return;
+    }
+    if (file.size > MAX_POSTER_BYTES) {
+      setMessage({ type: 'error', text: 'The poster can be at most 2 MB' });
+      return;
+    }
+    setPoster(file);
+    setPosterPreview(URL.createObjectURL(file));
+  }
+
+  function clearPoster() {
+    setPoster(null);
+    setPosterPreview('');
+  }
+
+  async function uploadPosterTo(eventIds) {
+    if (!poster) {
+      return '';
+    }
+    try {
+      for (const eventId of eventIds) {
+        await uploadPoster(eventId, poster);
+      }
+      return '';
+    } catch (error) {
+      return ' The poster was not saved (' + error.message + '). You can add it from My events.';
+    }
+  }
+
   async function saveChanges() {
     const data = await apiRequest('/events/' + id, { method: 'PATCH', body: formToBody(form) });
     setForm(eventToForm(data.event));
     setStatus(data.event.status);
-    setMessage({ type: 'success', text: 'Changes saved. The event is waiting for approval.' });
+    const posterNote = await uploadPosterTo([data.event.id]);
+    if (poster && !posterNote) {
+      const refreshed = await apiRequest('/events/' + id);
+      setCurrentPoster(refreshed.event.imageUrl || '');
+      clearPoster();
+    }
+    setMessage({ type: posterNote ? 'error' : 'success', text: 'Changes saved. The event is waiting for approval.' + posterNote });
   }
 
   async function createNewEvent() {
@@ -135,10 +199,12 @@ export default function EventForm() {
     if (repeat.enabled) {
       const seriesBody = { ...body, ...repeatToBody(repeat), onClash: repeat.onClash };
       const result = await apiRequest('/events/series', { method: 'POST', body: seriesBody });
-      return result.created.length + ' events created, ' + result.skipped.length + ' dates skipped.';
+      const posterNote = await uploadPosterTo(result.created.map((event) => event.id));
+      return result.created.length + ' events created, ' + result.skipped.length + ' dates skipped.' + posterNote;
     }
-    await apiRequest('/events', { method: 'POST', body: body });
-    return 'Event created. It is waiting for approval.';
+    const data = await apiRequest('/events', { method: 'POST', body: body });
+    const posterNote = await uploadPosterTo([data.event.id]);
+    return 'Event created. It is waiting for approval.' + posterNote;
   }
 
   async function handleSubmit(formEvent) {
@@ -180,12 +246,6 @@ export default function EventForm() {
       return 'Create series';
     }
     return 'Create event';
-  }
-
-  function pickPlace(place) {
-    setForm({ ...form, location: place });
-    setClash(null);
-    setMessage({ type: 'info', text: 'Place changed to ' + place + '. You can save now.' });
   }
 
   return (
@@ -233,9 +293,26 @@ export default function EventForm() {
               </select>
             </label>
             <label>
-              Capacity (optional)
+              Capacity
               <input type="number" min="1" max="5000" value={form.capacity} onChange={(e) => updateField('capacity', e.target.value)} />
             </label>
+          </div>
+
+          <div className="poster-field">
+            <span className="poster-field-label">Poster</span>
+            {posterPreview || currentPoster ? (
+              <img className="poster-field-preview" src={posterPreview || currentPoster} alt="Event poster preview" />
+            ) : null}
+            <div className="poster-field-actions">
+              <label className="button-secondary button-small file-button">
+                {posterPreview || currentPoster ? 'Change poster' : 'Choose poster'}
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePosterChosen} />
+              </label>
+              {poster ? (
+                <button type="button" className="button-secondary button-small" onClick={clearPoster}>Remove</button>
+              ) : null}
+              <span className="muted">JPEG, PNG or WebP, up to 2 MB</span>
+            </div>
           </div>
 
           <button type="button" className="button-secondary" onClick={handleCheck}>Check place and time</button>
@@ -245,7 +322,6 @@ export default function EventForm() {
               clashes={clash.clashes}
               alternatives={clash.alternatives}
               onPickSlot={pickSlot}
-              onPickPlace={pickPlace}
             />
           ) : null}
 

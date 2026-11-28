@@ -515,13 +515,14 @@ test('image: a fake image, a too big file or a wrong field are refused', async f
   assert.equal(wrongField.status, 400);
 });
 
-test('image: only the owner can upload, and not on an APPROVED event', async function () {
+test('image: only the owner can upload, also on an APPROVED event', async function () {
   const other = await uploadImage(posterEvents.pending.id, users.otherOrganizer, PNG);
   const student = await uploadImage(posterEvents.pending.id, users.student, PNG);
   const approved = await uploadImage(posterEvents.approved.id, users.organizer, PNG);
   assert.equal(other.status, 404);
   assert.equal(student.status, 403);
-  assert.equal(approved.status, 409);
+  assert.equal(approved.status, 200);
+  await deleteImageByUrl(approved.data.event.imageUrl);
 });
 
 test('image: removing the poster clears the URL and deletes the file', async function () {
